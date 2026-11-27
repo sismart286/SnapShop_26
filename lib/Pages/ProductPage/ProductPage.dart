@@ -1,16 +1,28 @@
+import 'dart:ffi';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Config/Images.dart';
+import 'package:snapshop/Controllers/ProductController.dart';
+import 'package:snapshop/Models/ProductModel.dart';
 import 'package:snapshop/Pages/CartPage/CartPage.dart';
 import 'package:snapshop/Pages/OrderPage/OrderPage.dart';
 import 'package:snapshop/Pages/ProductPage/Widgets/ProductImagesWidget.dart';
+import 'package:snapshop/Widgets/BottonProductsWidget.dart';
 import 'package:snapshop/Widgets/GreenBackButton.dart';
 import 'package:snapshop/Widgets/PriceWidget.dart';
 
 class ProductPage extends StatelessWidget {
-  const new({super.key});
+  final ProductModel product;
+  final List<ProductModel> relatedProducts;
+  const ProductPage({
+    super.key,
+    required this.product,
+    required this.relatedProducts,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -19,13 +31,7 @@ class ProductPage extends StatelessWidget {
     double screenWidth = MediaQuery.of(context).size.width;
     double imageWidth = screenWidth * viewportFraction - slideGap;
 
-    List<String> bannerImages = [
-      AssetsImage.tshirt_1,
-      AssetsImage.tshirt_2,
-      AssetsImage.tshirt_3,
-      AssetsImage.tshirt_4,
-      AssetsImage.tshirt_5,
-    ];
+    List<String> bannerImages = product.images;
     List<Color> productColors = [
       Colors.black,
       Colors.red,
@@ -33,6 +39,8 @@ class ProductPage extends StatelessWidget {
       Colors.yellow,
       Colors.blue,
     ];
+
+    ProductController productController = Get.put(ProductController());
 
     return Scaffold(
       body: SafeArea(
@@ -52,20 +60,20 @@ class ProductPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "NETCLICK Men's Plain Polycotton Relax Fit Round Neck Half Sleeve T-Shirt, Gym & Travel",
+                          product.name,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 18,
                             fontFamily: "Outfit",
-                            fontWeight: FontWeight.w400,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         SizedBox(height: 5),
                         Row(
                           children: [
                             Text(
-                              "4.0",
+                              product.rating.toStringAsFixed(1),
                               style: TextStyle(
                                 color: greyBlack,
                                 fontFamily: "Outfit",
@@ -76,25 +84,41 @@ class ProductPage extends StatelessWidget {
 
                             // RATINGS AS STARS
                             Container(
-                              padding: EdgeInsets.symmetric(horizontal: 2),
-                              margin: EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              margin: const EdgeInsets.symmetric(horizontal: 8),
                               decoration: BoxDecoration(
                                 color: midBlack,
                                 borderRadius: BorderRadius.circular(7),
                               ),
                               child: Row(
-                                children: List.generate(
-                                  5,
-                                  (index) => Icon(
-                                    index < 4 ? Icons.star : Icons.star_border,
+                                mainAxisSize: MainAxisSize.min,
+                                children: List.generate(5, (index) {
+                                  final double rating = product.rating
+                                      .toDouble();
+                                  IconData starIcon;
+
+                                  if (index + 1 <= rating) {
+                                    starIcon = Icons.star;
+                                  } else if (index + 0.5 <= rating) {
+                                    starIcon = Icons.star_half;
+                                  } else {
+                                    starIcon = Icons.star_border;
+                                  }
+
+                                  return Icon(
+                                    starIcon,
                                     color: Colors.amber,
                                     size: 18,
-                                  ),
-                                ),
+                                  );
+                                }),
                               ),
                             ),
+
                             Text(
-                              "(11.2k)",
+                              "(${product.ratingCount})",
                               style: TextStyle(
                                 color: midBlack,
                                 fontFamily: "Outfit",
@@ -107,34 +131,78 @@ class ProductPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              "1.2K+ bought in last month",
-                              style: TextStyle(
-                                color: black,
-                                fontFamily: "Outfit",
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                InkWell(
-                                  onTap: () {},
-                                  child: Icon(
-                                    Icons.favorite,
-                                    color: Colors.red,
+                            product.ratingCount == 0
+                                ? Text(
+                                    "This product newly added on SnapShop",
+                                    style: TextStyle(
+                                      color: black,
+                                      fontFamily: "Outfit",
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
+                                  )
+                                : Text(
+                                    "${product.ratingCount}+ bought in last month",
+                                    style: TextStyle(
+                                      color: black,
+                                      fontFamily: "Outfit",
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(width: 8),
-                                InkWell(
-                                  onTap: () {},
-                                  child: Icon(Icons.share_outlined),
-                                ),
-                              ],
+
+                            Obx(
+                              () => Row(
+                                children: [
+                                  InkWell(
+                                    onTap: () {
+                                      if (productController.wishlistProducts
+                                          .contains(product.id)) {
+                                        productController.removeFromWishlist(
+                                          product.id,
+                                        );
+                                      } else {
+                                        productController.addToWishlist(
+                                          product.id,
+                                        );
+                                      }
+                                    },
+                                    child: Icon(
+                                      Icons.favorite,
+                                      size: 27,
+                                      color:
+                                          productController.wishlistProducts
+                                              .contains(product.id)
+                                          ? Colors.red
+                                          : lightGrey,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+
+                                  InkWell(
+                                    onTap: () {
+                                      final String productLink =
+                                          "https://snapshop-32e87.web.app/product/${product.id}";
+                                      final String shareText =
+                                          "Check out ${product.name} on SnapShop for ₹${product.price}!\n$productLink";
+
+                                      SharePlus.instance.share(
+                                        ShareParams(
+                                          text: shareText,
+                                          subject: product.name,
+                                        ),
+                                      );
+                                    },
+                                    child: const Icon(Icons.share_outlined),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                         SizedBox(height: 5),
+
+                        // BRAND NAME
                         Row(
                           children: [
                             Text(
@@ -147,7 +215,7 @@ class ProductPage extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              "Imsa Moda:",
+                              product.brand,
                               style: TextStyle(
                                 color: primaryDeepGreen,
                                 fontFamily: "Outfit",
@@ -157,6 +225,8 @@ class ProductPage extends StatelessWidget {
                             ),
                           ],
                         ),
+
+                        // STORE NAME
                         Row(
                           children: [
                             Text(
@@ -169,7 +239,7 @@ class ProductPage extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              "Imsa Moda Store",
+                              product.snapStoreName,
                               style: TextStyle(
                                 color: primaryDeepGreen,
                                 fontFamily: "Outfit",
@@ -186,13 +256,13 @@ class ProductPage extends StatelessWidget {
                         Row(
                           children: [
                             PriceWidget(
-                              price: "390",
+                              price: product.price.toString(),
                               size: 20,
                               fontweight: FontWeight.w500,
                             ),
                             SizedBox(width: 5),
                             Text(
-                              "46% Off",
+                              "${product.discountPercentage.toString()} % off",
                               style: TextStyle(
                                 color: primaryGreen,
                                 fontFamily: "Outfit",
@@ -227,112 +297,38 @@ class ProductPage extends StatelessWidget {
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    constraints: BoxConstraints(
-                                      minHeight: 40,
-                                      minWidth: 40,
-                                    ),
-                                    padding: EdgeInsets.all(5),
-                                    margin: EdgeInsets.only(right: 15),
-                                    decoration: BoxDecoration(
-                                      color: Colors.transparent,
-                                      border: BoxBorder.all(
-                                        color: primaryDeepGreen,
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        "M",
-                                        style: TextStyle(
-                                          color: black,
-                                          fontFamily: "Outfit",
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 16,
+                                children: product.sizes
+                                    .map(
+                                      (size) => Container(
+                                        constraints: BoxConstraints(
+                                          minHeight: 40,
+                                          minWidth: 40,
+                                        ),
+                                        padding: EdgeInsets.all(5),
+                                        margin: EdgeInsets.only(right: 15),
+                                        decoration: BoxDecoration(
+                                          color: Colors.transparent,
+                                          border: BoxBorder.all(
+                                            color: primaryDeepGreen,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            size,
+                                            style: TextStyle(
+                                              color: black,
+                                              fontFamily: "Outfit",
+                                              fontWeight: FontWeight.w500,
+                                              fontSize: 16,
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                  Container(
-                                    constraints: BoxConstraints(
-                                      minHeight: 40,
-                                      minWidth: 40,
-                                    ),
-                                    padding: EdgeInsets.all(5),
-                                    margin: EdgeInsets.only(right: 15),
-                                    decoration: BoxDecoration(
-                                      color: primaryDeepGreen,
-                                      border: BoxBorder.all(
-                                        color: primaryDeepGreen,
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        "L",
-                                        style: TextStyle(
-                                          color: white,
-                                          fontFamily: "Outfit",
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    constraints: BoxConstraints(
-                                      minHeight: 40,
-                                      minWidth: 40,
-                                    ),
-                                    padding: EdgeInsets.all(5),
-                                    margin: EdgeInsets.only(right: 15),
-                                    decoration: BoxDecoration(
-                                      color: Colors.transparent,
-                                      border: BoxBorder.all(
-                                        color: primaryDeepGreen,
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        "XL",
-                                        style: TextStyle(
-                                          color: black,
-                                          fontFamily: "Outfit",
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    constraints: BoxConstraints(
-                                      minHeight: 40,
-                                      minWidth: 40,
-                                    ),
-                                    padding: EdgeInsets.all(5),
-                                    margin: EdgeInsets.only(right: 15),
-                                    decoration: BoxDecoration(
-                                      color: Colors.transparent,
-                                      border: BoxBorder.all(
-                                        color: primaryDeepGreen,
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        "XXL",
-                                        style: TextStyle(
-                                          color: black,
-                                          fontFamily: "Outfit",
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                                    )
+                                    .toList(),
                               ),
                             ),
                           ],
@@ -341,54 +337,62 @@ class ProductPage extends StatelessWidget {
                         SizedBox(height: 10),
 
                         //COLORS
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Colors",
-                              style: TextStyle(
-                                color: black,
-                                fontFamily: "Outfit",
-                                fontWeight: FontWeight.w500,
-                                fontSize: 18,
-                              ),
-                            ),
-                            SizedBox(height: 5),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              spacing: 10,
-                              children: productColors
-                                  .map(
-                                    (e) => Row(
-                                      children: [
-                                        InkWell(
-                                          onTap: () {},
-                                          child: Container(
-                                            height: 35,
-                                            width: 35,
-                                            decoration: BoxDecoration(
-                                              color: lightGrey,
-                                              borderRadius:
-                                                  BorderRadius.circular(100),
-                                            ),
-                                            padding: EdgeInsets.all(2),
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                color: e,
-                                                borderRadius:
-                                                    BorderRadius.circular(100),
-                                              ),
-                                              padding: EdgeInsets.all(5),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                        product.colors.isEmpty
+                            ? SizedBox.shrink()
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "Colors",
+                                    style: TextStyle(
+                                      color: black,
+                                      fontFamily: "Outfit",
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 18,
                                     ),
-                                  )
-                                  .toList(),
-                            ),
-                          ],
-                        ),
+                                  ),
+                                  SizedBox(height: 5),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.start,
+                                    spacing: 10,
+                                    children: product.colors
+                                        .map(
+                                          (e) => Row(
+                                            children: [
+                                              InkWell(
+                                                onTap: () {},
+                                                child: Container(
+                                                  height: 35,
+                                                  width: 35,
+                                                  decoration: BoxDecoration(
+                                                    color: lightGrey,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          100,
+                                                        ),
+                                                  ),
+                                                  padding: EdgeInsets.all(2),
+                                                  child: Container(
+                                                    decoration: BoxDecoration(
+                                                      color: Color(
+                                                        int.parse(e),
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            100,
+                                                          ),
+                                                    ),
+                                                    padding: EdgeInsets.all(5),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                ],
+                              ),
                         SizedBox(height: 10),
 
                         //About The Product
@@ -404,9 +408,9 @@ class ProductPage extends StatelessWidget {
                                 fontSize: 18,
                               ),
                             ),
-                            SizedBox(height: 5),
+                            const SizedBox(height: 5),
                             Container(
-                              padding: EdgeInsets.only(
+                              padding: const EdgeInsets.only(
                                 left: 20,
                                 right: 20,
                                 top: 10,
@@ -417,9 +421,10 @@ class ProductPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    "Soft Polycotton Fabric: Made from a breathable and lightweight polycotton blend for all-day comfort Relax Fit Design: Provides a loose and comfortable fit, allowing easy movement and   a relaxed feel Classic Round Neck Style: Timeless crew ne....",
+                                    product.description,
                                     maxLines: 6,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -433,14 +438,131 @@ class ProductPage extends StatelessWidget {
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
                                       InkWell(
-                                        onTap: () {},
-                                        child: Text(
-                                          "Know more",
-                                          style: TextStyle(
-                                            color: Colors.blue,
-                                            fontFamily: "Outfit",
-                                            fontWeight: FontWeight.w500,
-                                            fontSize: 14,
+                                        onTap: () {
+                                          showModalBottomSheet(
+                                            context: context,
+                                            isScrollControlled: true,
+                                            backgroundColor: white,
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.vertical(
+                                                    top: Radius.circular(20),
+                                                  ),
+                                            ),
+                                            builder: (context) {
+                                              return DraggableScrollableSheet(
+                                                initialChildSize: 0.55,
+                                                minChildSize: 0.35,
+                                                maxChildSize: 0.85,
+                                                expand: false,
+                                                builder: (context, scrollController) {
+                                                  return Padding(
+                                                    padding:
+                                                        const EdgeInsets.fromLTRB(
+                                                          20,
+                                                          12,
+                                                          20,
+                                                          20,
+                                                        ),
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        // Drag handle
+                                                        Center(
+                                                          child: Container(
+                                                            width: 40,
+                                                            height: 4,
+                                                            margin:
+                                                                const EdgeInsets.only(
+                                                                  bottom: 14,
+                                                                ),
+                                                            decoration: BoxDecoration(
+                                                              color: greyBlack
+                                                                  .withValues(
+                                                                    alpha: 0.3,
+                                                                  ),
+                                                              borderRadius:
+                                                                  BorderRadius.circular(
+                                                                    10,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        Row(
+                                                          mainAxisAlignment:
+                                                              MainAxisAlignment
+                                                                  .spaceBetween,
+                                                          children: [
+                                                            Text(
+                                                              "About this product",
+                                                              style: TextStyle(
+                                                                color: black,
+                                                                fontFamily:
+                                                                    "Outfit",
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                                fontSize: 18,
+                                                              ),
+                                                            ),
+                                                            IconButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                    context,
+                                                                  ),
+                                                              icon: Icon(
+                                                                Icons.close,
+                                                                color: black,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                        const Divider(),
+                                                        const SizedBox(
+                                                          height: 8,
+                                                        ),
+                                                        Expanded(
+                                                          child: SingleChildScrollView(
+                                                            controller:
+                                                                scrollController,
+                                                            child: Text(
+                                                              product
+                                                                  .description,
+                                                              style: TextStyle(
+                                                                color: black,
+                                                                fontFamily:
+                                                                    "Outfit",
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w400,
+                                                                fontSize: 15,
+                                                                height: 1.5,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                },
+                                              );
+                                            },
+                                          );
+                                        },
+                                        child: const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 4,
+                                          ),
+                                          child: Text(
+                                            "Know more",
+                                            style: TextStyle(
+                                              color: Colors.blue,
+                                              fontFamily: "Outfit",
+                                              fontWeight: FontWeight.w500,
+                                              fontSize: 14,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -449,10 +571,18 @@ class ProductPage extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            SizedBox(height: 5),
+                            const SizedBox(height: 5),
                           ],
                         ),
                       ],
+                    ),
+                  ),
+
+                  SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: Row(
+                      children: [BottomProductsWidgets(relatedProducts)],
                     ),
                   ),
                   SizedBox(height: 80),

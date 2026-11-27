@@ -1,28 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:snapshop/Config/Colors.dart';
-import 'package:snapshop/Pages/SearchResultsPage/SearchResultsPage.dart';
+import 'package:snapshop/Controllers/SearchResultController.dart';
 
 class HomeSearchBar extends StatelessWidget {
   final Color? barColor;
-  const HomeSearchBar({super.key, this.barColor = lightGrey});
+  const HomeSearchBar({super.key, this.barColor = extraLightGrey});
 
-  static const List<String> _products = [
-    "tshirts for men",
-    "tshirts for women",
-    "laptops",
-    "glowing skin serum",
-    "headphones",
-    "smart watches",
-  ];
+  static const List<String> _products = [];
 
   @override
   Widget build(BuildContext context) {
+    final SearchResultController searchResultController = Get.put(
+      SearchResultController(),
+      permanent: true,
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
       child: SearchAnchor(
+        // CHANGED: Removed searchController property so each SearchAnchor attaches & manages its own controller
+        textInputAction: TextInputAction.search,
         viewHintText: "Search products",
         viewBackgroundColor: white,
+        viewOnSubmitted: (String value) {
+          // CHANGED: Close the active SearchAnchor route overlay before navigating/searching
+          Navigator.of(context).pop();
+          searchResultController.onSearchSubmitted(value);
+        },
         builder: (BuildContext context, SearchController controller) {
           return Container(
             height: 45,
@@ -55,12 +60,24 @@ class HomeSearchBar extends StatelessWidget {
         },
         suggestionsBuilder:
             (BuildContext context, SearchController controller) {
-              final query = controller.text.toLowerCase();
-              final matches = _products
+              final query = controller.text.trim().toLowerCase();
+
+              final matchingRecent = searchResultController.recentSearches
                   .where((item) => item.toLowerCase().contains(query))
                   .toList();
 
-              if (matches.isEmpty) {
+              final matchingProducts = _products
+                  .where(
+                    (item) =>
+                        item.toLowerCase().contains(query) &&
+                        !matchingRecent.any(
+                          (recent) =>
+                              recent.toLowerCase() == item.toLowerCase(),
+                        ),
+                  )
+                  .toList();
+
+              if (matchingRecent.isEmpty && matchingProducts.isEmpty) {
                 return [
                   const Padding(
                     padding: EdgeInsets.all(16),
@@ -72,20 +89,45 @@ class HomeSearchBar extends StatelessWidget {
                 ];
               }
 
-              return matches.map(
-                (item) => ListTile(
-                  leading: const Icon(Icons.search_sharp),
-                  title: Text(
-                    item,
-                    style: TextStyle(
-                      fontFamily: "Outfit",
-                      fontSize: 18,
-                      color: black,
+              return [
+                ...matchingRecent.map(
+                  (recentItem) => ListTile(
+                    leading: const Icon(Icons.history, color: greyBlack),
+                    title: Text(
+                      recentItem,
+                      style: TextStyle(
+                        fontFamily: "Outfit",
+                        fontSize: 18,
+                        color: black,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
+                    // CHANGED: Close using the local 'controller' from suggestionsBuilder
+                    onTap: () {
+                      controller.closeView(recentItem);
+                      searchResultController.onSearchSubmitted(recentItem);
+                    },
                   ),
-                  onTap: () => Get.to(() => SearchResultsPage(query: query)),
                 ),
-              );
+                ...matchingProducts.map(
+                  (item) => ListTile(
+                    leading: const Icon(Icons.search_sharp),
+                    title: Text(
+                      item,
+                      style: TextStyle(
+                        fontFamily: "Outfit",
+                        fontSize: 18,
+                        color: black,
+                      ),
+                    ),
+                    // CHANGED: Close using the local 'controller' from suggestionsBuilder
+                    onTap: () {
+                      controller.closeView(item);
+                      searchResultController.onSearchSubmitted(item);
+                    },
+                  ),
+                ),
+              ];
             },
       ),
     );

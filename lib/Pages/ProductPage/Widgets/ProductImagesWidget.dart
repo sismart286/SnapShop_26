@@ -1,6 +1,7 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Controllers/BannerController.dart';
 
 Widget ProductImagesWidget(List bannerImages, BuildContext context) {
@@ -19,7 +20,7 @@ Widget ProductImagesWidget(List bannerImages, BuildContext context) {
             bannerController.updateIndex(index);
           },
         ),
-        items: bannerImages.map((imagePath) {
+        items: bannerImages.map((image) {
           return Builder(
             builder: (BuildContext context) {
               return Container(
@@ -28,10 +29,11 @@ Widget ProductImagesWidget(List bannerImages, BuildContext context) {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   color: Colors.transparent,
+                  border: BoxBorder.all(color: primaryLightGreen, width: 1.5),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20.0),
-                  child: Image.asset(imagePath, fit: BoxFit.contain),
+                  child: Image.network(image, fit: BoxFit.contain),
                 ),
               );
             },

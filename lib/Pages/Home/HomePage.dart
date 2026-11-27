@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Config/Images.dart';
+import 'package:snapshop/Controllers/HomeController.dart';
 import 'package:snapshop/Pages/Home/widgets/CategoryBar.dart';
 import 'package:snapshop/Pages/Home/widgets/Header.dart';
 import 'package:snapshop/Pages/Home/widgets/OfferBanner.dart';
@@ -14,6 +16,7 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    HomeController homeController = Get.put(HomeController());
     List<String> bannerImages = [
       AssetsImage.book,
       AssetsImage.glowingskin,
@@ -38,7 +41,7 @@ class HomePage extends StatelessWidget {
               SizedBox(height: 15),
               youLikedAndSpacialOffer(),
               SizedBox(height: 5),
-              ProductOffersTime(),
+              ProductOffersTime(homeController.productsByCategoryList),
               SizedBox(height: 80),
             ],
           ),

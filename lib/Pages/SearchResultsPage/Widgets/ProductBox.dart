@@ -2,13 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Config/Images.dart';
+import 'package:snapshop/Controllers/ProductController.dart';
+import 'package:snapshop/Models/ProductModel.dart';
 import 'package:snapshop/Pages/ProductPage/ProductPage.dart';
 import 'package:snapshop/Widgets/PriceWidget.dart';
 
-Widget ProductBox() {
+Widget ProductBox(List<ProductModel> productsList, int productIndex) {
+  ProductController productController = Get.put(ProductController());
+
   return InkWell(
-    onTap: () {
-      Get.to(() => ProductPage());
+    onTap: () async {
+      final relatedProducts = await productController.fetchRelatedProducts(
+        productsList[productIndex].id,
+        productsList[productIndex].subCategory,
+      );
+      Get.to(
+        () => ProductPage(
+          product: productsList[productIndex],
+          relatedProducts: relatedProducts,
+        ),
+      );
     },
     child: SizedBox(
       width: 160,
@@ -23,14 +36,17 @@ Widget ProductBox() {
                 borderRadius: BorderRadius.circular(21),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Image.asset(AssetsImage.tshirt_1, fit: BoxFit.contain),
+              child: Image.network(
+                productsList[productIndex].images[0],
+                fit: BoxFit.contain,
+              ),
             ),
           ),
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
-              "iPhone 17 Pro, Blue (8GB, 128GB)",
+              productsList[productIndex].name,
               maxLines: 2,
               // textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
@@ -42,10 +58,10 @@ Widget ProductBox() {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
-                PriceWidget(price: "1,34,000"),
+                PriceWidget(price: productsList[productIndex].price.toString()),
                 SizedBox(width: 8),
                 Text(
-                  "46% Off",
+                  "${productsList[productIndex].discountPercentage.toString()}%",
                   style: TextStyle(
                     color: primaryGreen,
                     fontFamily: "Outfit",

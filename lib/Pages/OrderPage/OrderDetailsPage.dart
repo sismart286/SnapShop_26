@@ -5,15 +5,18 @@ import 'package:intl/intl.dart';
 import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Config/Images.dart';
 import 'package:snapshop/Controllers/OrderController.dart';
+import 'package:snapshop/Models/ProductModel.dart';
 import 'package:snapshop/Pages/OrderPage/ReternOrReplacePage.dart';
 import 'package:snapshop/Pages/OrderPage/Widgets/ViewOrderDetailWidget.dart';
 import 'package:snapshop/Pages/ProductPage/ProductPage.dart';
+import 'package:snapshop/Widgets/BottonProductsWidget.dart';
 import 'package:snapshop/Widgets/CustomButton.dart';
 import 'package:snapshop/Widgets/HomeSearchBar.dart';
 import 'package:snapshop/Widgets/MyDivider.dart';
 
 class OrderDetailsPage extends StatelessWidget {
-  const new({super.key});
+  final List<ProductModel> relatedProducts;
+  const OrderDetailsPage({super.key, required this.relatedProducts});
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +76,7 @@ class OrderDetailsPage extends StatelessWidget {
                 SizedBox(height: 15),
                 CupertinoButton(
                   onPressed: () {
-                    Get.to(() => ProductPage());
+                    //TODO: Get.to(() => ProductPage());
                   },
                   color: primaryDeepGreen,
                   child: Row(
@@ -816,120 +819,11 @@ class OrderDetailsPage extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: 10),
-                //RECOMMENDED PRODUCTS
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: orderController.recommendedProductList
-                        .asMap()
-                        .entries
-                        .map((entry) {
-                          return InkWell(
-                            onTap: () {
-                              Get.to(() => ProductPage());
-                            },
-                            child: SizedBox(
-                              width: 160,
-                              child: Column(
-                                children: [
-                                  SizedBox(
-                                    height: 160,
-                                    width: 160,
-                                    child: Card(
-                                      color: bgGrey,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(21),
-                                      ),
-                                      clipBehavior: Clip.antiAlias,
-                                      child: Image.asset(
-                                        AssetsImage.iPhone,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    child: Text(
-                                      "iPhone 17 Pro, Blue (8GB, 128GB)",
-                                      maxLines: 2,
-                                      // textAlign: TextAlign.center,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Image.asset(AssetsImage.rupee, width: 16),
-                                      Text(
-                                        "1,34,000",
-                                        maxLines: 2,
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      SizedBox(width: 5),
-                                      Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: primaryLightGreen,
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.center,
 
-                                          children: [
-                                            Text(
-                                              "06:33:23",
-                                              maxLines: 2,
-                                              textAlign: TextAlign.center,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                            Transform.translate(
-                                              offset: Offset(0, -4),
-                                              child: Text(
-                                                "to end offer",
-                                                maxLines: 2,
-                                                textAlign: TextAlign.center,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        })
-                        .toList(),
-                  ),
-                ),
+                //TODO: COMPLETE THIS &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
+
+                //RECOMMENDED PRODUCTS
+                // BottomProductsWidgets(relatedProducts),
                 SizedBox(height: 10),
               ],
             ),

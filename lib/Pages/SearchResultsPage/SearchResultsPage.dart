@@ -1,19 +1,16 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Config/Images.dart';
-import 'package:snapshop/Pages/ProductPage/ProductPage.dart';
+import 'package:snapshop/Models/ProductModel.dart';
 import 'package:snapshop/Pages/SearchResultsPage/Widgets/ProductBox.dart';
 import 'package:snapshop/Widgets/HomeSearchBar.dart';
 import 'package:snapshop/Pages/SearchResultsPage/Widgets/FilterBar.dart';
 import 'package:snapshop/Pages/SearchResultsPage/Widgets/SponsoredAdWidget.dart';
-import 'package:snapshop/Widgets/PriceWidget.dart';
-import 'package:snapshop/Widgets/PrimaryButton.dart';
 
 class SearchResultsPage extends StatelessWidget {
-  final String query;
-  const SearchResultsPage({super.key, required this.query});
+  final List<ProductModel> searchedProducts;
+  const SearchResultsPage({super.key, required this.searchedProducts});
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +24,7 @@ class SearchResultsPage extends StatelessWidget {
           },
           icon: Image.asset(AssetsImage.backIcon, width: 23, color: white),
         ),
-        title: HomeSearchBar(),
+        title: HomeSearchBar(barColor: extraLightGrey),
         centerTitle: true,
       ),
       body: Container(
@@ -114,9 +111,9 @@ class SearchResultsPage extends StatelessWidget {
                                   mainAxisSpacing: 1,
                                   mainAxisExtent: 250,
                                 ),
-                            itemCount: 12,
+                            itemCount: searchedProducts.length,
                             itemBuilder: (context, index) {
-                              return ProductBox();
+                              return ProductBox(searchedProducts, index);
                             },
                           ),
                         ],

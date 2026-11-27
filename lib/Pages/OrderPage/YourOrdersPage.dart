@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Config/Images.dart';
 import 'package:snapshop/Controllers/OrderController.dart';
+import 'package:snapshop/Controllers/ProductController.dart';
 import 'package:snapshop/Pages/CategoryPage/CategoryPage.dart';
 import 'package:snapshop/Pages/OrderPage/OrderDetailsPage.dart';
 import 'package:snapshop/Pages/OrderPage/Widgets/OrderedProductTile.dart';
@@ -16,6 +17,7 @@ class YourOrdersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     OrderController orderController = Get.put(OrderController());
+    ProductController productController = Get.put(ProductController());
 
     return Scaffold(
       backgroundColor: primaryGreen,
@@ -116,9 +118,11 @@ class YourOrdersPage extends StatelessWidget {
                                           .map((entry) {
                                             return InkWell(
                                               onTap: () {
-                                                Get.to(
-                                                  () => OrderDetailsPage(),
-                                                );
+                                                //TODO: COMPLETE THIS &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
+                                                // productController.fetchRelatedProducts(subCategory)
+                                                // Get.to(
+                                                //   () => OrderDetailsPage(),
+                                                // );
                                               },
                                               child: OrderedProductTile(),
                                             );
