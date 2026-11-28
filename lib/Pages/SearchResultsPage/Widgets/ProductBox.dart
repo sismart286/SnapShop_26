@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:snapshop/Config/Colors.dart';
-import 'package:snapshop/Config/Images.dart';
 import 'package:snapshop/Controllers/ProductController.dart';
 import 'package:snapshop/Models/ProductModel.dart';
 import 'package:snapshop/Pages/ProductPage/ProductPage.dart';

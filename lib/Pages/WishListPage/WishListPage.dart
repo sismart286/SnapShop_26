@@ -6,7 +6,7 @@ import 'package:snapshop/Widgets/HomeSearchBar.dart';
 import 'package:snapshop/Widgets/MyBottomNavigationBar.dart';
 
 class WishListPage extends StatelessWidget {
-  const new({super.key});
+  const WishListPage({super.key});
 
   @override
   Widget build(BuildContext context) {

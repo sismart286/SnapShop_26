@@ -3,37 +3,55 @@ import 'package:get/get.dart';
 import 'package:snapshop/Config/Colors.dart';
 import 'package:snapshop/Controllers/SearchResultController.dart';
 
-class HomeSearchBar extends StatelessWidget {
+class HomeSearchBar extends StatefulWidget {
   final Color? barColor;
   const HomeSearchBar({super.key, this.barColor = extraLightGrey});
 
-  static const List<String> _products = [];
+  @override
+  State<HomeSearchBar> createState() => _HomeSearchBarState();
+}
+
+class _HomeSearchBarState extends State<HomeSearchBar> {
+  late final SearchController _searchController;
+  late final SearchResultController _searchResultController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = SearchController();
+    _searchResultController = Get.isRegistered<SearchResultController>()
+        ? Get.find<SearchResultController>()
+        : Get.put(SearchResultController(), permanent: true);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final SearchResultController searchResultController = Get.put(
-      SearchResultController(),
-      permanent: true,
-    );
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
       child: SearchAnchor(
-        // CHANGED: Removed searchController property so each SearchAnchor attaches & manages its own controller
+        searchController: _searchController,
         textInputAction: TextInputAction.search,
         viewHintText: "Search products",
         viewBackgroundColor: white,
         viewOnSubmitted: (String value) {
-          // CHANGED: Close the active SearchAnchor route overlay before navigating/searching
-          Navigator.of(context).pop();
-          searchResultController.onSearchSubmitted(value);
+          if (value.trim().isEmpty) return;
+          if (_searchController.isOpen) {
+            _searchController.closeView(value);
+          }
+          _searchResultController.onSearchSubmitted(value);
         },
         builder: (BuildContext context, SearchController controller) {
           return Container(
             height: 45,
             width: 335,
             decoration: BoxDecoration(
-              color: barColor,
+              color: widget.barColor,
               borderRadius: BorderRadius.circular(17),
             ),
             child: TextField(
@@ -62,28 +80,32 @@ class HomeSearchBar extends StatelessWidget {
             (BuildContext context, SearchController controller) {
               final query = controller.text.trim().toLowerCase();
 
-              final matchingRecent = searchResultController.recentSearches
+              final matchingRecent = _searchResultController.recentSearches
                   .where((item) => item.toLowerCase().contains(query))
                   .toList();
 
-              final matchingProducts = _products
+              final matchingProducts = _searchResultController
+                  .getSuggestions(query)
                   .where(
-                    (item) =>
-                        item.toLowerCase().contains(query) &&
-                        !matchingRecent.any(
-                          (recent) =>
-                              recent.toLowerCase() == item.toLowerCase(),
-                        ),
+                    (item) => !matchingRecent.any(
+                      (recent) => recent.toLowerCase() == item.toLowerCase(),
+                    ),
                   )
                   .toList();
 
               if (matchingRecent.isEmpty && matchingProducts.isEmpty) {
                 return [
-                  const Padding(
-                    padding: EdgeInsets.all(16),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Text(
-                      "No products found",
-                      style: TextStyle(fontFamily: "Outfit", fontSize: 16),
+                      query.isEmpty
+                          ? "Type to search products..."
+                          : "Press search to find \"$query\"",
+                      style: const TextStyle(
+                        fontFamily: "Outfit",
+                        fontSize: 16,
+                        color: greyBlack,
+                      ),
                     ),
                   ),
                 ];
@@ -95,17 +117,16 @@ class HomeSearchBar extends StatelessWidget {
                     leading: const Icon(Icons.history, color: greyBlack),
                     title: Text(
                       recentItem,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontFamily: "Outfit",
                         fontSize: 18,
                         color: black,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    // CHANGED: Close using the local 'controller' from suggestionsBuilder
                     onTap: () {
                       controller.closeView(recentItem);
-                      searchResultController.onSearchSubmitted(recentItem);
+                      _searchResultController.onSearchSubmitted(recentItem);
                     },
                   ),
                 ),
@@ -114,16 +135,17 @@ class HomeSearchBar extends StatelessWidget {
                     leading: const Icon(Icons.search_sharp),
                     title: Text(
                       item,
-                      style: TextStyle(
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontFamily: "Outfit",
                         fontSize: 18,
                         color: black,
                       ),
                     ),
-                    // CHANGED: Close using the local 'controller' from suggestionsBuilder
                     onTap: () {
                       controller.closeView(item);
-                      searchResultController.onSearchSubmitted(item);
+                      _searchResultController.onSearchSubmitted(item);
                     },
                   ),
                 ),

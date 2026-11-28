@@ -101,20 +101,22 @@ class SearchResultsPage extends StatelessWidget {
                           ),
 
                           //Search Results
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 10,
-                                  mainAxisSpacing: 1,
-                                  mainAxisExtent: 250,
-                                ),
-                            itemCount: searchedProducts.length,
-                            itemBuilder: (context, index) {
-                              return ProductBox(searchedProducts, index);
-                            },
+                          Obx(
+                            () => GridView.builder(
+                              shrinkWrap: true,
+                              physics: NeverScrollableScrollPhysics(),
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 1,
+                                    mainAxisExtent: 250,
+                                  ),
+                              itemCount: searchedProducts.length,
+                              itemBuilder: (context, index) {
+                                return ProductBox(searchedProducts, index);
+                              },
+                            ),
                           ),
                         ],
                       ),

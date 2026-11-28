@@ -9,12 +9,60 @@ class SearchResultController extends GetxController {
   final firestore = FirebaseFirestore.instance;
 
   final RxList<String> recentSearches = <String>[].obs;
-  // CHANGED: Fixed spelling to searchResultProducts
   final RxList<ProductModel> searchResultProducts = <ProductModel>[].obs;
   final RxBool isLoading = false.obs;
   final RxString currentQuery = "".obs;
 
   List<ProductModel> _allActiveProducts = [];
+
+  @override
+  void onInit() {
+    super.onInit();
+    _loadAllProducts();
+  }
+
+  Future<void> _loadAllProducts() async {
+    try {
+      final snapshot = await firestore.collection("products").get();
+
+      _allActiveProducts = snapshot.docs
+          .where((doc) {
+            final data = doc.data();
+            final active = data["isActive"];
+            // Handles missing field, bool true, or String "true"
+            return active == null ||
+                active == true ||
+                active.toString() == "true";
+          })
+          .map((doc) => ProductModel.fromJson(doc.data()))
+          .toList();
+
+      Get.log(
+        "SearchResultController loaded ${_allActiveProducts.length} products",
+      );
+    } catch (e) {
+      Get.log("_loadAllProducts.error: $e");
+    }
+  }
+
+  /// Returns matching product names/brands/categories for SearchAnchor suggestions
+  List<String> getSuggestions(String rawQuery) {
+    final query = rawQuery.trim().toLowerCase();
+    if (query.isEmpty) return [];
+
+    final Set<String> matches = {};
+    for (final product in _allActiveProducts) {
+      if (product.name.toLowerCase().contains(query)) {
+        matches.add(product.name);
+      } else if (product.brand.toLowerCase().contains(query)) {
+        matches.add(product.brand);
+      } else if (product.subCategory.toLowerCase().contains(query)) {
+        matches.add(product.subCategory);
+      }
+      if (matches.length >= 8) break;
+    }
+    return matches.toList();
+  }
 
   Future<void> onSearchSubmitted(String rawQuery) async {
     final trimmed = rawQuery.trim();
@@ -32,7 +80,10 @@ class SearchResultController extends GetxController {
     currentQuery.value = trimmed;
 
     if (Get.currentRoute != '/SearchResultsPage') {
-      Get.to(() => SearchResultsPage(searchedProducts: searchResultProducts));
+      Get.to(
+        () => SearchResultsPage(searchedProducts: searchResultProducts),
+        routeName: '/SearchResultsPage',
+      );
     }
 
     await searchProducts(trimmed);
@@ -41,7 +92,6 @@ class SearchResultController extends GetxController {
   Future<List<ProductModel>> searchProducts(String query) async {
     final trimmedQuery = query.trim().toLowerCase();
     if (trimmedQuery.isEmpty) {
-      // CHANGED: Updated reference to searchResultProducts
       searchResultProducts.clear();
       return [];
     }
@@ -50,14 +100,7 @@ class SearchResultController extends GetxController {
       isLoading.value = true;
 
       if (_allActiveProducts.isEmpty) {
-        final snapshot = await firestore
-            .collection("products")
-            .where("isActive", isEqualTo: true)
-            .get();
-
-        _allActiveProducts = snapshot.docs
-            .map((doc) => ProductModel.fromJson(doc.data()))
-            .toList();
+        await _loadAllProducts();
       }
 
       final queryWords = trimmedQuery
@@ -83,12 +126,10 @@ class SearchResultController extends GetxController {
         });
       }).toList();
 
-      // CHANGED: Updated reference to searchResultProducts
       searchResultProducts.value = matchedProducts;
       return matchedProducts;
     } catch (e) {
       Get.log("searchProducts.error: $e");
-      // CHANGED: Updated reference to searchResultProducts
       searchResultProducts.clear();
       return [];
     } finally {
